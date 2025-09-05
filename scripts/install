@@ -1,0 +1,29 @@
+#!/bin/bash
+
+source /usr/share/yunohost/helpers
+
+domain=$YNH_APP_ARG_DOMAIN
+path_url=$YNH_APP_ARG_PATH
+app=$YNH_APP_INSTANCE_NAME
+final_path=/var/www/$app
+
+# 1. Docker volume oluştur
+docker volume create portainer_data
+
+# 2. Portainer container çalıştır
+docker run -d \
+  -p 9000:9000 \
+  -p 8000:8000 \
+  --name=portainer \
+  --restart=always \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v portainer_data:/data \
+  portainer/portainer-ce:latest
+
+# 3. Nginx reverse proxy ayarı
+ynh_add_nginx_config
+
+# 4. SSL sertifikası
+ynh_configure_ssl_cert
+
+ynh_script_progression --message="Portainer installed and available at https://$domain$path_url" --last
